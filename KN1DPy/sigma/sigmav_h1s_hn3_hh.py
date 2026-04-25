@@ -22,7 +22,7 @@ def sigmav_h1s_hn3_hh(Te):
             Sigma V for 0.1 < Te < 2e4. (m^3/s)
     '''
 
-    Te = np.asarray(Te)
+    Te = np.asarray(Te, dtype=np.float32)
     
     b = [-3.884976142596e+1,  
           1.520368281111e+1, 
@@ -35,7 +35,7 @@ def sigmav_h1s_hn3_hh(Te):
          -1.558890013181e-6]
     
     # Ensure 0.1 < Te < 2.01e4
-    Te = np.clip(Te, 0.1, 2.01e4)
+    Te = np.clip(Te, 0.1, 2.01e4, dtype=np.float32)
 
     result = np.exp(poly(np.log(Te), b))*1e-6
     return result

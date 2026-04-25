@@ -19,10 +19,10 @@ def sigmav_rec_h1s(Te):
             Sigma V for 0.1 < Te < 2e4. (m^3/s)
     '''
 
-    Te = np.asarray(Te)
+    Te = np.asarray(Te, dtype=np.float32)
     
     # Ensure 0.1 < Te < 2.01e4
-    Te = np.clip(Te, 0.1, 2.01e4)
+    Te = np.clip(Te, 0.1, 2.01e4, dtype=np.float32)
 
     #data for nl = 1s
     n = 1

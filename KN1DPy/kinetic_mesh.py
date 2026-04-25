@@ -52,8 +52,8 @@ class KineticMesh:
             n           : NDArray, 
             PipeDia     : NDArray,
             jh          : Johnson_Hinnov = None,
-            E0          : NDArray = np.array([0.0]), 
-            fctr        : float   = 1.0):
+            E0          : NDArray = np.array([0.0], dtype=np.float32), 
+            fctr        : np.float32   = 1.0):
 
         print("generating kinetic_" + mesh_type + "_mesh")
 
@@ -67,34 +67,35 @@ class KineticMesh:
             # Estimate total reaction rate for destruction of hydrogen atoms and for interation with side walls
             react_rate = n*sigmav_ion_h0(Te) 
             # Set v0 to thermal speed to 10 eV neutral 
-            v0 = np.sqrt(2*10*CONST.Q / (mu*CONST.H_MASS))
+            v0 = np.sqrt(2*10*CONST.Q / (mu*CONST.H_MASS), dtype=np.float32)
 
         elif mesh_type == 'h2':
             #Estimate total reaction rate for destruction of molecules and for interation with side walls
             react_rate = n*sigmav_ion_hh(Te) + n*sigmav_h1s_h1s_hh(Te) + n*sigmav_h1s_h2s_hh(Te)
             #directed random velocity of diatomic molecule
-            v0 = np.sqrt(8.0*CONST.TWALL*CONST.Q / (np.pi*2*mu*CONST.H_MASS))
+            v0 = np.sqrt(8.0*CONST.TWALL*CONST.Q / (np.pi*2*mu*CONST.H_MASS), dtype=np.float32)
 
         else:
             raise Exception("ERROR: Mesh type invalid:", mesh_type)
 
 
         # Determine x range for atoms by finding distance into plasma where density persists.
-        y = np.zeros(np.size(x), float)
+        y = np.zeros(np.size(x), dtype=np.float32)
         for k in range(1, np.size(x)): 
             y[k] = y[k-1] - ((x[k] - x[k-1])*0.5*(react_rate[k] + react_rate[k-1]))/v0
         if mesh_type == 'h':
             # Find x location where Y = -5, i.e. where nH should be down by exp(-5)
-            xmax = np.minimum(interp_1d(y, x, -5, fill_value="extrapolate"), max(x))
+            xmax = np.minimum(interp_1d(y, x, -5, fill_value="extrapolate"), max(x), dtype=np.float32)
         elif mesh_type == 'h2':
             #Find x location where Y = -10, i.e., where nH2 should be down by exp(-10)
-            xmax = np.minimum(interp_1d(y, x, -10.0), max(x))
+            xmax = np.minimum(interp_1d(y, x, -10.0), max(x), dtype=np.float32)
         xmin = x[0]
 
 
         # Interpolate Ti and Te onto a fine mesh between xmin and xmax 
-        xfine = xmin + (xmax - xmin)*np.arange(1001)/1000
+        xfine = xmin + (xmax - xmin)*np.arange(1001, dtype=np.float32)/1000
 
+        # print(x.dtype, Ti.dtype, xfine.dtype)
         Tifine = interp_1d(x, Ti, xfine, fill_value="extrapolate")
         Tefine = interp_1d(x, Te, xfine)
         nfine = interp_1d(x, n, xfine)
@@ -104,10 +105,10 @@ class KineticMesh:
         # Set up a vx, vr mesh based on raw data to get typical vx, vr values 
         vx, vr, Tnorm = self.create_vr_vx_mesh(nv, Tifine, E0=E0)
 
-        vth = np.sqrt( (2*CONST.Q*Tnorm) / (mu*CONST.H_MASS))
+        vth = np.sqrt( (2*CONST.Q*Tnorm) / (mu*CONST.H_MASS), dtype=np.float32)
         # Estimate interaction rate with side walls
         nxfine = np.size(xfine)
-        gamma_wall = np.zeros(nxfine, float)
+        gamma_wall = np.zeros(nxfine, dtype=np.float32)
         for k in range(nxfine):
             if PipeDiafine[k] > 0:
                 gamma_wall[k] = 2 * max(vr) * vth / PipeDiafine[k]
@@ -126,20 +127,20 @@ class KineticMesh:
                 ioniz_rate = jh.jhs_coef(nfine, Tefine, no_null = True)
             else:
                 ioniz_rate = sigmav_ion_h0(Tefine)
-            react_rate = nfine*(ioniz_rate + sigmav_cx_h0(Tifine, np.full(xfine.shape, minE0))) + gamma_wall
+            react_rate = nfine*(ioniz_rate + sigmav_cx_h0(Tifine, np.full(xfine.shape, minE0, dtype=np.float32))) + gamma_wall
 
         elif mesh_type == 'h2':
             react_rate = nfine*(sigmav_ion_hh(Tefine) + sigmav_h1s_h1s_hh(Tefine) + sigmav_h1s_h2s_hh(Tefine) + 0.1*sigmav_cx_hh(Tifine,Tifine)) + gamma_wall
         
         # Compute local maximum grid spacing dx_max = 2
-        dx_max = np.minimum(fctr*0.8*(2*vth*min(vr)/react_rate), 0.02*fctr)
+        dx_max = np.minimum(fctr*0.8*(2*vth*min(vr)/react_rate), 0.02*fctr, dtype=np.float32)
 
         # Construct xH Axis 
         xpt = xmax
-        xH = np.array([xpt])
+        xH = np.array([xpt], dtype=np.float32)
         
         while xpt > xmin:
-            xH = np.concatenate([np.array([xpt]), xH])
+            xH = np.concatenate([np.array([xpt]), xH], dtype=np.float32)
             dxpt1 = interp_1d(xfine, dx_max, xpt, fill_value="extrapolate")
             dxpt2 = np.copy(dxpt1)
             xpt_test = xpt - dxpt1
@@ -154,8 +155,7 @@ class KineticMesh:
                 dxpt = min([dxpt1,dxpt2])
 
             xpt -= dxpt 
-        xH = np.concatenate([np.array([xmin]), xH[0:np.size(xH) - 1]])
-
+        xH = np.concatenate([np.array([xmin], dtype=np.float32), xH[0:np.size(xH) - 1]], dtype=np.float32)
 
         TiH = np.interp(xH, xfine, Tifine)
         TeH = interp_1d(xfine, Tefine, xH)
@@ -164,7 +164,7 @@ class KineticMesh:
 
         vx, vr, Tnorm = self.create_vr_vx_mesh(nv, TiH, E0=E0)
 
-
+        print(len(xH))
         self.mesh_type : str = mesh_type
         self.x : NDArray = xH
         self.Ti : NDArray = TiH
@@ -176,7 +176,7 @@ class KineticMesh:
         self.Tnorm : float = Tnorm
 
 
-    def create_vr_vx_mesh(self, nv: int, Ti: NDArray, E0: NDArray = np.array([0.0]), Tmax: float = 0.0) -> tuple[NDArray, NDArray, float] :
+    def create_vr_vx_mesh(self, nv: int, Ti: NDArray, E0: NDArray = np.array([0.0], dtype=np.float32), Tmax: float = 0.0) -> tuple[NDArray, NDArray, float] :
         # Gwendolyn Galleher 
         '''
         Sets up optimum Vr and Vx velocity space mesh for Kinetic_Neutrals procedure 
@@ -202,36 +202,36 @@ class KineticMesh:
                 average of Ti
         '''
 
-        Ti = np.array(Ti) 
-        Ti = np.concatenate([Ti, E0[E0>0]])
+        Ti = np.array(Ti, dtype=np.float32) 
+        Ti = np.concatenate([Ti, E0[E0>0]], dtype=np.float32)
         if Tmax > 0:
             ii = np.where(Ti < Tmax)
             Ti = Ti[ii]
         
         maxTi = Ti.max()
         minTi = Ti.min()
-        Tnorm = np.nanmean(Ti)
+        Tnorm = np.nanmean(Ti, dtype=np.float32)
         vmax = 3.5
         if (maxTi-minTi) <= (0.1*maxTi):
-            v = (np.arange(nv+1)*vmax) / nv
+            v = (np.arange(nv+1, dtype=np.float32)*vmax) / nv
         else:
-            g = 2*nv*np.sqrt(minTi/maxTi) / (1 - np.sqrt(minTi/maxTi))
+            g = 2*nv*np.sqrt(minTi/maxTi, dtype=np.float32) / (1 - np.sqrt(minTi/maxTi, dtype=np.float32))
             b = vmax / (nv*(nv + g))
-            v = (g*b)*np.arange(nv+1) + b*(np.arange(nv+1)**2)
+            v = (g*b)*np.arange(nv+1, dtype=np.float32) + b*(np.arange(nv+1, dtype=np.float32)**2)
 
         # Option: add velocity bins corresponding to E0     
         v0 = 0
         for k in range(np.size(E0)):
             if E0[k] > 0.0:
-                v0 = np.sqrt(E0[k]/Tnorm)
+                v0 = np.sqrt(E0[k]/Tnorm, dtype=np.float32)
                 ii = np.argwhere(v > v0).T[0]
                 if np.size(ii) > 0:
-                    v = np.concatenate([v[0:ii[0]], [v0], v[ii[0]:]])
+                    v = np.concatenate([v[0:ii[0]], [v0], v[ii[0]:]], dtype=np.float32)
                 else: 
-                    v = np.concatenate([v, v0])
+                    v = np.concatenate([v, v0], dtype=np.float32)
             
         vr = v[1:]
-        vx = np.concatenate([-reverse(vr), vr]) 
+        vx = np.concatenate([-reverse(vr), vr], dtype=np.float32) 
 
         return vx,vr,Tnorm
 

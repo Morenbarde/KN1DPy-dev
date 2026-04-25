@@ -22,13 +22,13 @@ def sigmav_cx_hh(T,E):
     '''
 
     # Converts Scalar or list inputs into np.array
-    T = np.asarray(T)
-    E = np.asarray(E)
+    T = np.asarray(T, dtype=np.float32)
+    E = np.asarray(E, dtype=np.float32)
 
     if T.size != E.size:
         raise Exception("number of elements of T and E are different!")
 
-    alpha = np.zeros((9,9))
+    alpha = np.zeros((9,9), dtype=np.float32)
 
     # Alpha indexing is reversed to match idl format
     alpha[:,0:3] = [[-2.013143517466e+01,	  1.875197914224e-01,	  6.865479604288e-02],
@@ -62,13 +62,13 @@ def sigmav_cx_hh(T,E):
                     [ 2.056662091085e-11,    -1.804254277469e-12,     9.042973335167e-14]]
 
     # Limits values to >= 0.1 and <= 2.01e4
-    E = np.clip(E, 0.1, 2.01e4)
-    T = np.clip(T, 0.1, 2.01e4)
+    E = np.clip(E, 0.1, 2.01e4, dtype=np.float32)
+    T = np.clip(T, 0.1, 2.01e4, dtype=np.float32)
 
-    alogE = np.log(E)
-    alogT = np.log(T)
+    alogE = np.log(E, dtype=np.float32)
+    alogT = np.log(T, dtype=np.float32)
 
-    result = np.zeros(E.shape)
+    result = np.zeros(E.shape, dtype=np.float32)
     for i in range(9):
         Ei = alogE**i
         for j in range(9):

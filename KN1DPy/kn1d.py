@@ -152,15 +152,15 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
     # --- Generate Meshes ---
 
     # Determine optimized vr, vx, grid for kinetc_h2 (molecules, M)
-    Eneut = np.array([0.003,0.01,0.03,0.1,0.3,1.0,3.0])
-    fctr = 0.3
+    Eneut = np.array([0.003,0.01,0.03,0.1,0.3,1.0,3.0], dtype=np.float32)
+    fctr = np.float32(0.3)
     if GaugeH2 > 15.0:
         fctr = fctr*15 / GaugeH2
 
     kh2_mesh = KineticMesh('h2', mu, x, Ti, Te, n, PipeDia, E0 = Eneut, fctr = fctr) 
     
     # Determine optimized vr, vx grid for kinetic_h (atoms, A)
-    fctr = 0.3
+    fctr = np.float32(0.3)
     if GaugeH2 > 30.0 :
         fctr = fctr * 30 / GaugeH2
 
@@ -174,11 +174,11 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
     
     # Initialize fH and fH2
     
-    fH = np.zeros((kh_mesh.vr.size,kh_mesh.vx.size,kh_mesh.x.size))
-    fH2 = np.zeros((kh2_mesh.vr.size,kh2_mesh.vx.size,kh2_mesh.x.size))
-    nH2 = np.zeros(kh2_mesh.x.size)
-    nHP = np.zeros(kh2_mesh.x.size)
-    THP = np.zeros(kh2_mesh.x.size)
+    fH = np.zeros((kh_mesh.vr.size,kh_mesh.vx.size,kh_mesh.x.size), dtype=np.float32)
+    fH2 = np.zeros((kh2_mesh.vr.size,kh2_mesh.vx.size,kh2_mesh.x.size), dtype=np.float32)
+    nH2 = np.zeros(kh2_mesh.x.size, dtype=np.float32)
+    nHP = np.zeros(kh2_mesh.x.size, dtype=np.float32)
+    THP = np.zeros(kh2_mesh.x.size, dtype=np.float32)
         
     # Directed random velocity of diatomic molecule
     v0_bar = np.sqrt((8.0*CONST.TWALL*CONST.Q) / (np.pi*2*mu*CONST.H_MASS))
@@ -189,8 +189,8 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
     fh2BC = np.zeros((kh2_mesh.vr.size,kh2_mesh.vx.size), float)
     DensM = 3.537e19*GaugeH2
     GammaxH2BC = 0.25*DensM*v0_bar
-    Tmaxwell = np.array([CONST.TWALL])
-    vx_shift = np.array([0.0])
+    Tmaxwell = np.array([CONST.TWALL], dtype=np.float32)
+    vx_shift = np.array([0.0], dtype=np.float32)
     Maxwell = create_shifted_maxwellian(kh2_mesh.vr, kh2_mesh.vx, Tmaxwell, vx_shift, mu, 2, kh2_mesh.Tnorm)
     fh2BC[:,ipM] = Maxwell[:,ipM,0]
 
@@ -271,7 +271,7 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
     # --- Setup Procedure Classes ---
 
     GammaxHBC = 0
-    fHBC = np.zeros((kh_mesh.vr.size,kh_mesh.vx.size))
+    fHBC = np.zeros((kh_mesh.vr.size,kh_mesh.vx.size), dtype=np.float32)
     kinetic_h = KineticH(kh_mesh, mu, vxiA, fHBC, GammaxHBC, jh=jh,
                          ni_correct=True, truncate=truncate, max_gen=max_gen, 
                          compute_errors=compute_errors, debrief=Hdebrief, debug=Hdebug)
@@ -287,8 +287,8 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
 
 
     iter = 0
-    EH_hist = np.array([0.0])
-    SI_hist = np.array([0.0])
+    EH_hist = np.array([0.0], dtype=np.float32)
+    SI_hist = np.array([0.0], dtype=np.float32)
     while True:
         # Iterates through solving fh and fh2 until they satisfy boltzmans equation
 
@@ -350,7 +350,7 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
         dEHdSI = -Epsilon - alphaplus1RH0Dis*(1 - 0.5*Epsilon)
 
         # Option: print normalized flux error
-        nEH = np.abs(EH) / np.max(np.abs(np.array([2*kh2_results.GammaxH2[0], GammaHWall_minus] )))
+        nEH = np.abs(EH) / np.max(np.abs(np.array([2*kh2_results.GammaxH2[0], GammaHWall_minus], dtype=np.float32)))
         if debrief and compute_errors:
             print(prompt, 'Normalized Hydrogen Flux Error: ', sval(nEH))
         
@@ -369,7 +369,7 @@ def kn1d(x, xlimiter, xsep, GaugeH2, mu, Ti, Te, n, vxi, LC, PipeDia,
         if compute_errors:
             _RxH_H2 = np.interp(kh_mesh.x, kh2_mesh.x, kinetic_h2.Output.RxH_H2, left=0, right=0)
             DRx = _RxH_H2 + kinetic_h.Output.RxH2_H
-            nDRx = np.max(np.abs(DRx)) / np.max(np.abs(np.array([_RxH_H2, kinetic_h.Output.RxH2_H])))
+            nDRx = np.max(np.abs(DRx)) / np.max(np.abs(np.array([_RxH_H2, kinetic_h.Output.RxH2_H], dtype=np.float32)))
             if debrief:
                 print(prompt, 'Normalized H2 <-> H Momentum Transfer Error: ', sval(nDRx))
                 

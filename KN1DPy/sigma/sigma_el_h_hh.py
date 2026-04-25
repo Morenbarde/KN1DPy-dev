@@ -24,11 +24,11 @@ def sigma_el_h_hh(E):
             the value of Sigma at the 0.03 or 1e4 eV boundary is returned. (m^-2)
     '''
 
-    E = np.asarray(E, dtype=float)
+    E = np.asarray(E, dtype=np.float32)
 
     # Ensure 0.03e0 < E < 1.01e4
-    E = np.clip(E, 0.03e0, 1.01e4)
-    a = np.array([-3.495671e1, -4.062257e-1, -3.820531e-2, -9.404486e-3, 3.963723e-4])
+    E = np.clip(E, 0.03e0, 1.01e4, dtype=np.float32)
+    a = np.array([-3.495671e1, -4.062257e-1, -3.820531e-2, -9.404486e-3, 3.963723e-4], dtype=np.float32)
     
     result = np.exp(poly(np.log(E), a)) * 1e-4
     return result

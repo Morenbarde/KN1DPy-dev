@@ -24,12 +24,12 @@ def sigma_el_p_h(E):
             the value of Sigma at the 0.001 or 1e5 eV boundary is returned. (m^-2)
     '''
 
-    E = np.asarray(E, dtype=float)
+    E = np.asarray(E, dtype=np.float32)
     
     # Ensure that 0.001e0 < E < 1.01e5
-    E = np.clip(E, 0.001, 1.01e5)
+    E = np.clip(E, 0.001, 1.01e5, dtype=np.float32)
     
-    result = np.zeros_like(E)
+    result = np.zeros_like(E, dtype=np.float32)
     logE = np.log(E)
 
     low = E < 10.0
@@ -44,7 +44,7 @@ def sigma_el_p_h(E):
             -1.044156e-3,
              8.419691e-5,
              3.824773e-5
-        ])
+        ], dtype=np.float32)
         result[low] = np.exp(poly(logE[low], a_low)) * 1e-4
 
     if np.any(high):

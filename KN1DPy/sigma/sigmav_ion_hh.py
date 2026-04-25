@@ -21,7 +21,7 @@ def sigmav_ion_hh(Te):
             Sigma V for 0.1 < Te < 2e4. (m^3/s)
     '''
 
-    Te = np.asarray(Te)
+    Te = np.asarray(Te, dtype=np.float32)
 
     b = [-3.568640293666e+1,
           1.733468989961e+1, 
@@ -34,7 +34,7 @@ def sigmav_ion_hh(Te):
          -2.893391904431e-6]
     
     # Ensure 0.1 < Te < 2.01e4
-    Te = np.clip(Te, 0.1, 2.01e4)
+    Te = np.clip(Te, 0.1, 2.01e4, dtype=np.float32)
 
     result = np.exp(poly(np.log(Te), b))*1e-6
     return result
